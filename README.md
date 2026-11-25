@@ -47,6 +47,8 @@ service cloud.firestore {
 
 ## Project structure
 
+A detailed explanation of every file, component, animation and rule is in [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md).
+
 ```
 src/
   app/                 Screens (Expo Router)
