@@ -1,56 +1,82 @@
-# Welcome to your Expo app 👋
+# 502 Rush (React Native / Expo)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile version of the **502** shedding card game (rules from https://502-game.vercel.app/rules).
+You play against 1–5 computer opponents. The last player under 502 points wins.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run it
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with **Expo Go** (Android/iOS), or press `a` for an Android emulator or `w` for web.
 
-### Other setup steps
+Other commands:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm test            # rules engine unit tests (Jest)
+npm run typecheck   # TypeScript
+npm run lint        # ESLint
+```
 
-## Learn more
+## Firebase history (bonus)
 
-To learn more about developing your project with Expo, look at the following resources:
+1. Create a Firebase project, add a **Web app**, and create a **Firestore** database.
+2. Copy `.env.example` to `.env` and paste the web app config values.
+3. Restart `npx expo start`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Finished games are saved to the Firestore collection `games`. They are also always saved on the device,
+so the History screen still works offline or without Firebase keys.
 
-## Join the community
+Suggested Firestore rules:
 
-Join our community of developers creating universal apps.
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /games/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['deviceId','createdAt','players','rounds'])
+                    && request.resource.data.players.size() <= 6;
+      allow update, delete: if false;
+    }
+  }
+}
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Project structure
+
+```
+src/
+  app/                 Screens (Expo Router)
+    _layout.tsx        Stack navigator + GameProvider
+    index.tsx          Home
+    setup.tsx          Name, number of bots, bot speed
+    game.tsx           Game table
+    history/index.tsx  List of past games
+    history/[id].tsx   Round-by-round detail
+  engine/              Pure game logic (no React), unit-tested
+    types.ts           Card, Player, GameState, Action
+    constants.ts       Hand size 7, limit 502, suits, ranks
+    deck.ts            Deck, seeded shuffle
+    rules.ts           Which card can be played now
+    scoring.ts         Card points, elimination, standings
+    reducer.ts         Every state change (play, draw, penalties, rounds)
+    ai.ts              Bot decisions
+  state/               React glue
+    GameContext.tsx    useReducer + helper actions
+    useBotTurns.ts     Runs bot moves after a delay
+    useSaveGameOnFinish.ts  Saves history at game over
+  services/            Firebase + AsyncStorage
+  components/          Cards, table, modals, UI
+  theme/ utils/
+assets/lottie/confetti.json  Win animation (Lottie)
+```
+
+## Animation libraries (see package.json)
+
+- `react-native-reanimated`: dealing cards into the hand, played card zooming onto the pile, shake on an illegal card,
+  pulsing turn ring, card count pop, button press springs, floating home cards, animated score bar, modal entrances.
+- `lottie-react-native`: confetti when you win (`assets/lottie/confetti.json`).
+- `expo-haptics`: vibration on penalties, round end and game end.
